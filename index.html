@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>可爱的便携小空调</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #f9f0ff 0%, #fff5fb 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            transition: all 0.5s ease;
+        }
+        .deco-corner {
+            position: fixed;
+            font-size: 2rem;
+            opacity: 0.7;
+            animation: sway 3s ease-in-out infinite alternate;
+            z-index: 0;
+        }
+        @keyframes sway {
+            0% { transform: rotate(-10deg); }
+            100% { transform: rotate(10deg); }
+        }
+        .bg-dot {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ffd8b1;
+            opacity: 0.6;
+            z-index: 0;
+            animation: dotFloat 4s ease-in-out infinite alternate;
+        }
+        @keyframes dotFloat {
+            0% { transform: translateY(0); opacity: 0.4; }
+            100% { transform: translateY(-10px); opacity: 0.8; }
+        }
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            border-radius: 50%;
+            z-index: 1;
+        }
+        .cloud {
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+            opacity: 0.4;
+        }
+        .cloud-slow { animation: cloudMove 35s linear infinite; }
+        .cloud-mid { animation: cloudMove 25s linear infinite; }
+        .cloud-fast { animation: cloudMove 18s linear infinite; }
+        @keyframes cloudMove {
+            0% { transform: translateX(-120px); }
+            100% { transform: translateX(calc(100vw + 120px)); }
+        }
+        .dot-glow {
+            animation: dotGlow 2s ease-in-out infinite alternate;
+        }
+        @keyframes dotGlow {
+            0% { opacity: 0.5; box-shadow: 0 0 3px #e4edff; }
+            100% { opacity: 1; box-shadow: 0 0 8px #e4edff; }
+        }
+        .flash-light {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle,#fff 0%,transparent 70%);
+            opacity: 0;
+            pointer-events: none;
+            border-radius: 32px;
+            z-index: 20;
+        }
+        .flash-light.show {
+            animation: flashAnim 0.6s ease-out;
+        }
+        @keyframes flashAnim {
+            0% { opacity: 0.6; transform: scale(0.9); }
+            100% { opacity: 0; transform: scale(1.1); }
+        }
+        .ac-panel::before {
+            content: "";
+            position: absolute;
+            inset: -5px;
+            background: linear-gradient(45deg, #e0edff, #f8e8f2, #ffe8d4);
+            border-radius: 35px;
+            z-index: -1;
+            opacity: 0.3;
+            filter: blur(8px);
+        }
+        .wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+            position: relative;
+            z-index: 2;
+        }
+        h1 {
+            font-size: 1.4rem;
+            color: #9488d8;
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+        .tip-text {
+            color: #b3a8e8;
+            margin-bottom: 2rem;
+            font-size: 1rem;
+            text-align: center;
+        }
+        .tip-popup {
+            position: absolute;
+            top: 85%;
+            left: 50%;
+            transform: translate(-50%,-50%);
+            background: rgba(148,136,216,0.15);
+            padding: 6px 16px;
+            border-radius: 30px;
+            color: #9488d8;
+            font-size: 0.95rem;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .tip-popup.show { opacity: 1; }
+        .welcome-text {
+            position: absolute;
+            top: 15%;
+            left: 50%;
+            transform: translate(-50%,-50%);
+            font-size: 1.2rem;
+            color: #9488d8;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+            z-index: 15;
+        }
+        .welcome-text.show { opacity: 1; }
+        .ac-panel {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border-radius: 32px;
+            box-shadow: 0 8px 25px rgba(148, 136, 216, 0.15);
+            padding: 2.5rem 1.5rem;
+            margin-bottom: 2.5rem;
+            position: relative;
+            overflow: visible;
+        }
+        .dot {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #e4edff;
+        }
+        .dot1 { top:25px; left:25px; }
+        .dot2 { top:25px; right:25px; }
+        .dot3 { bottom:25px; left:25px; }
+        .face-emoji {
+            position: absolute;
+            top: 35%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3rem;
+            opacity: 0.9;
+            transition: all 0.3s ease;
+            z-index: 5;
+        }
+        .effect-wrap {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .air-bubble {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            opacity: 0;
+        }
+        .ac-vent {
+            position: absolute;
+            top: 2rem;
+            left: 2rem;
+            width: 100px;
+            height: 120px;
+            background: #e0edff;
+            border-radius: 18px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 3;
+        }
+        .vent-louvers {
+            width: 90%;
+            height: 6px;
+            background: #fff;
+            border-radius: 4px;
+            transform-origin: center;
+            transition: all 0.3s ease;
+        }
+        @keyframes swingSlow {
+            0% { transform: rotate(-8deg); }
+            100% { transform: rotate(8deg); }
+        }
+        @keyframes swingMid {
+            0% { transform: rotate(-15deg); }
+            100% { transform: rotate(15deg); }
+        }
+        @keyframes swingFast {
+            0% { transform: rotate(-25deg); }
+            100% { transform: rotate(25deg); }
+        }
+        .louver-slow { animation: swingSlow 2s ease-in-out infinite alternate; }
+        .louver-mid { animation: swingMid 1.4s ease-in-out infinite alternate; }
+        .louver-fast { animation: swingFast 0.8s ease-in-out infinite alternate; }
+        .louver-stop { animation: none; }
+        .mode-icon {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            font-size: 2.2rem;
+            z-index: 3;
+        }
+        .temp-display {
+            font-size: 3.5rem;
+            font-weight: 300;
+            color: #9488d8;
+            text-align: right;
+            margin-right: 1rem;
+            transition: all 0.2s ease;
+            z-index: 3;
+        }
+        .temp-flash {
+            transform: scale(1.08);
+            color: #7b6fd8;
+        }
+        .led {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 3;
+        }
+        .led.on { 
+            opacity: 1; 
+            animation: colorBreathe 3s ease-in-out infinite;
+        }
+        @keyframes colorBreathe {
+            0% { background:#72d88b; box-shadow:0 0 12px #72d88b; }
+            33% { background:#72c8d8; box-shadow:0 0 12px #72c8d8; }
+            66% { background:#b39dff; box-shadow:0 0 12px #b39dff; }
+            100% { background:#72d88b; box-shadow:0 0 12px #72d88b; }
+        }
+        .control-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .control-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .control-btn:active {
+            transform: scale(0.9);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+        .btn-cool { background: linear-gradient(145deg,#90caf9,#b3d8ff); }
+        .btn-power { background: linear-gradient(145deg,#81c784,#a5d6a7); }
+        .btn-heat { background: linear-gradient(145deg,#ffcc80,#ffd9a8); }
+        .btn-wind { background: linear-gradient(145deg,#b39dff,#d1c4ff); }
+        .btn-sleep { background: linear-gradient(145deg,#ffb0cc,#ffc8e0); }
+        .btn-time { background: linear-gradient(145deg,#98e0d0,#c4f0e8); }
+        .btn-temp { background: linear-gradient(145deg,#f0f4ff,#e4edff); color: #9488d8; }
+        .btn-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .btn-row2 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        footer {
+            color: #9488d8;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="deco-corner" style="top:20px;left:20px;">☁️</div>
+    <div class="deco-corner" style="top:20px;right:20px;">✨</div>
+    <div class="deco-corner" style="bottom:20px;left:20px;">🍃</div>
+    <div class="deco-corner" style="bottom:20px;right:20px;">🌿</div>
+    <div class="bg-dot" style="top:5%; left:10%;"></div>
+    <div class="bg-dot" style="top:15%; right:15%;"></div>
+    <div class="bg-dot" style="top:70%; left:5%;"></div>
+    <div class="bg-dot" style="top:85%; right:10%;"></div>
+    <div class="cloud cloud-slow" style="top:8%;width:90px;height:90px;animation-delay:0s;"></div>
+    <div class="cloud cloud-mid" style="top:35%;width:110px;height:110px;animation-delay:4s;"></div>
+    <div class="cloud cloud-fast" style="top:65%;width:70px;height:70px;animation-delay:8s;"></div>
+
+    <div class="wrap">
+        <h1>可爱的便携小空调</h1>
+        <p class="tip-text">💡 全功能触控，超治愈超好玩～</p>
+        <div class="ac-panel">
+            <div class="flash-light" id="flashLight"></div>
+            <div class="dot dot1 dot-glow"></div>
+            <div class="dot dot2 dot-glow"></div>
+            <div class="dot dot3 dot-glow"></div>
+            <div class="welcome-text" id="welcomeText">欢迎开启清凉模式✨</div>
+            <div class="tip-popup" id="tipPopup"></div>
+            <div class="effect-wrap" id="effectWrap"></div>
+            <div class="face-emoji" id="faceEmoji">😌</div>
+            <div class="ac-vent">
+                <div class="vent-louvers louver-stop"></div>
+                <div class="vent-louvers louver-stop"></div>
+                <div class="vent-louvers louver-stop"></div>
+                <div class="vent-louvers louver-stop"></div>
+                <div class="vent-louvers louver-stop"></div>
+            </div>
+            <div class="mode-icon" id="modeIcon">❄️</div>
+            <div class="temp-display" id="tempDisplay">22°C</div>
+            <div class="led" id="powerLed"></div>
+        </div>
+        <div class="btn-row">
+            <button class="control-btn btn-cool" id="coolBtn">制冷</button>
+            <button class="control-btn btn-power" id="powerBtn">开关</button>
+            <button class="control-btn btn-heat" id="heatBtn">制热</button>
+        </div>
+        <div class="btn-row2">
+            <button class="control-btn btn-wind" id="windBtn">风速</button>
+            <button class="control-btn btn-sleep" id="sleepBtn">睡眠</button>
+            <button class="control-btn btn-time" id="timeBtn">定时</button>
+        </div>
+        <div class="flex flex-col gap-3">
+            <button class="control-btn btn-temp" id="upBtn">▲</button>
+            <button class="control-btn btn-temp" id="downBtn">▼</button>
+        </div>
+        <footer>
+            林家小木：希望你的夏季没有那么炎热
+        </footer>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let windNoiseNode, windGainNode, windFilter;
+        let timerInterval = null;
+        let timeLevel = 0;
+        let isOn = false;
+        let currentTemp = 22;
+        let currentMode = 'cool';
+        let windLevel = 1;
+        let isSleep = false;
+        const tempDisplay = document.getElementById('tempDisplay');
+        const modeIcon = document.getElementById('modeIcon');
+        const powerLed = document.getElementById('powerLed');
+        const louvers = document.querySelectorAll('.vent-louvers');
+        const effectWrap = document.getElementById('effectWrap');
+        const faceEmoji = document.getElementById('faceEmoji');
+        const welcomeText = document.getElementById('welcomeText');
+        const tipPopup = document.getElementById('tipPopup');
+        const flashLight = document.getElementById('flashLight');
+        function showTip(txt) {
+            tipPopup.innerText = txt;
+            tipPopup.classList.add('show');
+            setTimeout(()=>tipPopup.classList.remove('show'),1200);
+        }
+        function playFlash() {
+            flashLight.classList.add('show');
+            setTimeout(()=>flashLight.classList.remove('show'),600);
+        }
+        function playOpenSound() {
+            const o1=audioCtx.createOscillator(),o2=audioCtx.createOscillator(),g=audioCtx.createGain();
+            o1.connect(g);o2.connect(g);g.connect(audioCtx.destination);
+            o1.frequency.value=520;o2.frequency.value=650;
+            o1.type='sine';o2.type='sine';
+            g.gain.setValueAtTime(0.25,audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+0.4);
+            o1.start();o2.start(audioCtx.currentTime+0.1);
+            o1.stop(audioCtx.currentTime+0.4);o2.stop(audioCtx.currentTime+0.4);
+        }
+        function playCloseSound() {
+            const o1=audioCtx.createOscillator(),o2=audioCtx.createOscillator(),g=audioCtx.createGain();
+            o1.connect(g);o2.connect(g);g.connect(audioCtx.destination);
+            o1.frequency.value=650;o2.frequency.value=520;
+            o1.type='sine';o2.type='sine';
+            g.gain.setValueAtTime(0.22,audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+0.35);
+            o1.start();o2.start(audioCtx.currentTime+0.08);
+            o1.stop(audioCtx.currentTime+0.35);o2.stop(audioCtx.currentTime+0.35);
+        }
+        function playCoolSound() {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.value = 880;
+            o.type = 'sine';
+            g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+            o.start(); o.stop(audioCtx.currentTime + 0.12);
+        }
+        function playHeatSound() {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.value = 550;
+            o.type = 'triangle';
+            g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+            o.start(); o.stop(audioCtx.currentTime + 0.15);
+        }
+        function playWindSound() {
+            const freq = [520, 620, 720][windLevel % 3];
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.value = freq;
+            o.type = 'triangle';
+            g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+            o.start(); o.stop(audioCtx.currentTime + 0.12);
+        }
+        function playSleepSound() {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.value = 420;
+            o.type = 'sine';
+            g.gain.setValueAtTime(0.18, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            o.start(); o.stop(audioCtx.currentTime + 0.2);
+        }
+        function playTimeSound() {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.value = 700;
+            o.type = 'square';
+            g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            o.start(); o.stop(audioCtx.currentTime + 0.1);
+        }
+        function playTempSound() {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.value = 950;
+            o.type = 'sine';
+            g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+            o.start(); o.stop(audioCtx.currentTime + 0.08);
+        }
+        function createWind() {
+            const size = 2 * audioCtx.sampleRate;
+            const buf = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            for(let i=0;i<size;i++) data[i] = Math.random()*2-1;
+            windNoiseNode = audioCtx.createBufferSource();
+            windNoiseNode.buffer = buf;
+            windNoiseNode.loop = true;
+            windFilter = audioCtx.createBiquadFilter();
+            windFilter.type = 'lowpass';
+            const freqMap = [500,650,800];
+            windFilter.frequency.value = freqMap[windLevel-1];
+            windGainNode = audioCtx.createGain();
+            const vol = [0.03,0.07,0.12];
+            windGainNode.gain.value = vol[windLevel-1];
+            windNoiseNode.connect(windFilter);
+            windFilter.connect(windGainNode);
+            windGainNode.connect(audioCtx.destination);
+            windNoiseNode.start();
+        }
+        function stopWind() {
+            if(windNoiseNode) windNoiseNode.stop();
+            windNoiseNode = null;
+        }
+        function updateWind() {
+            if(!windFilter||!windGainNode) return;
+            const freqMap = [500,650,800];
+            const vol = [0.03,0.07,0.12];
+            windFilter.frequency.value = freqMap[windLevel-1];
+            windGainNode.gain.value = vol[windLevel-1];
+        }
+        function updateLouverAnim() {
+            louvers.forEach(item=>{
+                item.className = 'vent-louvers';
+                if(!isOn){
+                    item.classList.add('louver-stop');
+                }else if(windLevel===1){
+                    item.classList.add('louver-slow');
+                }else if(windLevel===2){
+                    item.classList.add('louver-mid');
+                }else{
+                    item.classList.add('louver-fast');
+                }
+            });
+        }
+        function createAirEffect() {
+            if(!isOn) return;
+            const bubble = document.createElement('div');
+            bubble.className = 'air-bubble';
+            bubble.style.background = currentMode==='cool' ? '#d4e8ff' : '#ffe8d4';
+            bubble.style.left = Math.random()*80 + 10 + '%';
+            bubble.style.top = Math.random()*60 + 20 + '%';
+            bubble.style.opacity = 0.7;
+            effectWrap.appendChild(bubble);
+            let y = 0;
+            const timer = setInterval(()=>{
+                y -= 1;
+                bubble.style.transform = `translateY(${y}px)`;
+                bubble.style.opacity = 0.7 + y/180;
+                if(y < -90){ clearInterval(timer); bubble.remove(); }
+            },30);
+        }
+        setInterval(createAirEffect,400);
+        function createParticle() {
+            if(!isOn) return;
+            const p = document.createElement('div');
+            p.className = 'particle';
+            const size = Math.random()*6+4;
+            p.style.width = size+'px';
+            p.style.height = size+'px';
+            p.style.left = Math.random()*100+'vw';
+            p.style.top = '-10px';
+            p.style.background = currentMode==='cool' ? '#e0edff' : '#ffd9a8';
+            document.body.appendChild(p);
+            let speed = Math.random()*1.5+0.5;
+            setInterval(()=>{
+                let top = parseFloat(p.style.top);
+                p.style.top = (top+speed)+'px';
+                if(top>100){ p.remove(); }
+            },30);
+        }
+        setInterval(createParticle,200);
+        function updateDisplay() {
+            tempDisplay.textContent = `${currentTemp}°C`;
+            modeIcon.textContent = currentMode==='cool' ? '❄️' : '☀️';
+            if(isSleep){
+                faceEmoji.textContent = '😴';
+                faceEmoji.style.filter = 'brightness(0.9) saturate(0.8)';
+            }else if(currentMode==='cool'){
+                faceEmoji.textContent = currentTemp <= 18 ? '🥶' : '😌';
+                faceEmoji.style.filter = 'hue-rotate(180deg) saturate(1.2)';
+            }else{
+                faceEmoji.textContent = currentTemp >= 28 ? '🥵' : '😊';
+                faceEmoji.style.filter = 'hue-rotate(-20deg) saturate(1.3)';
+            }
+        }
+        function tempAnim() {
+            tempDisplay.classList.add('temp-flash');
+            setTimeout(()=>tempDisplay.classList.remove('temp-flash'),200);
+        }
+        function startTimer() {
+            if(timerInterval) clearInterval(timerInterval);
+            if(timeLevel===0) return;
+            let minute = [30,60,120][timeLevel-1];
+            showTip(`已定时 ${minute}分钟后关机`);
+            timerInterval = setInterval(()=>{
+                minute--;
+                if(minute<=0){
+                    clearInterval(timerInterval);
+                    isOn = false;
+                    powerLed.classList.remove('on');
+                    stopWind();
+                    updateLouverAnim();
+                    updateDisplay();
+                    tempDisplay.style.opacity = 0.3;
+                    modeIcon.style.opacity = 0.3;
+                    showTip('定时结束，已关机');
+                }
+            },60000);
+        }
+        document.getElementById('powerBtn').onclick = ()=>{
+            audioCtx.resume();
+            isOn = !isOn;
+            if(isOn){
+                playOpenSound();
+                playFlash();
+                welcomeText.classList.add('show');
+                setTimeout(()=>welcomeText.classList.remove('show'),1500);
+                createWind();
+                showTip('空调已开启✨');
+            }else{
+                playCloseSound();
+                stopWind();
+                if(timerInterval) clearInterval(timerInterval);
+                timeLevel = 0;
+                showTip('空调已关闭');
+            }
+            powerLed.classList.toggle('on',isOn);
+            updateLouverAnim();
+            updateDisplay();
+            tempDisplay.style.opacity = isOn ? 1 : 0.3;
+            modeIcon.style.opacity = isOn ? 1 : 0.3;
+        };
+        document.getElementById('coolBtn').onclick = ()=>{
+            if(!isOn) return;
+            playCoolSound();
+            currentMode = 'cool';
+            isSleep = false;
+            document.body.style.background = 'linear-gradient(135deg, #f9f0ff 0%, #ffeef6 100%)';
+            updateDisplay();
+            showTip('已切换制冷模式 ❄️');
+        };
+        document.getElementById('heatBtn').onclick = ()=>{
+            if(!isOn) return;
+            playHeatSound();
+            currentMode = 'heat';
+            isSleep = false;
+            document.body.style.background = 'linear-gradient(135deg, #f9f0ff 0%, #ffeef6 100%)';
+            updateDisplay();
+            showTip('已切换制热模式 ☀️');
+        };
+        document.getElementById('windBtn').onclick = ()=>{
+            if(!isOn) return;
+            playWindSound();
+            windLevel = windLevel>=3 ? 1 : windLevel+1;
+            const windTxt = ['低风','中风','高风'][windLevel-1];
+            updateWind();
+            updateLouverAnim();
+            showTip(`已切换${windTxt}`);
+        };
+        document.getElementById('sleepBtn').onclick = ()=>{
+            if(!isOn) return;
+            playSleepSound();
+            isSleep = !isSleep;
+            if(isSleep){
+                windLevel = 1;
+                updateWind();
+                updateLouverAnim();
+                document.body.style.background = 'linear-gradient(135deg,#e0eaff,#f8e8f2)';
+                showTip('已进入睡眠模式，低风静音运行 😴');
+            }else{
+                document.body.style.background = 'linear-gradient(135deg, #f9f0ff 0%, #ffeef6 100%)';
+                showTip('已退出睡眠模式');
+            }
+            updateDisplay();
+        };
+        document.getElementById('timeBtn').onclick = ()=>{
+            if(!isOn) return;
+            playTimeSound();
+            timeLevel = timeLevel>=3 ? 0 : timeLevel+1;
+            const timeTxt = ['已关闭定时','定时30分钟','定时1小时','定时2小时'][timeLevel];
+            showTip(timeTxt);
+            startTimer();
+        };
+        document.getElementById('upBtn').onclick = ()=>{
+            if(!isOn) return;
+            playTempSound();
+            if(currentTemp<30) currentTemp++;
+            updateDisplay();
+            tempAnim();
+        };
+        document.getElementById('downBtn').onclick = ()=>{
+            if(!isOn) return;
+            if(currentTemp>16) currentTemp--;
+            playTempSound();
+            updateDisplay();
+            tempAnim();
+        };
+        updateDisplay();
+    </script>
+</body>
+</html>
