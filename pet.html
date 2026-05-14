@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>超萌宠物养成小屋</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #fef2f8, #e8f4ff);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px 10px;
+            gap: 12px;
+            position: relative;
+            overflow-x: hidden;
+            transition: background 0.8s ease;
+        }
+        body.cloudy {
+            background: linear-gradient(135deg, #e0e6ed, #c5d0e0);
+        }
+        body.rainy {
+            background: linear-gradient(135deg, #b5c6d8, #94a8c0);
+        }
+
+        .sun {
+            position: fixed;
+            top: 20px;
+            right: 30px;
+            width: 50px;
+            height: 50px;
+            background: #ffd700;
+            border-radius: 50%;
+            box-shadow: 0 0 30px #ffda44, 0 0 60px #ffeb3b;
+            display: none;
+            animation: sunRotate 12s linear infinite;
+            z-index: 1;
+        }
+        .sun::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 60%, #ffeb3b 100%);
+            border-radius: 50%;
+            animation: sunShine 2s ease-in-out infinite alternate;
+        }
+        @keyframes sunRotate {
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes sunShine {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(1.2); opacity: 1; }
+        }
+
+        .cloud {
+            position: fixed;
+            width: 120px;
+            height: 40px;
+            background: white;
+            border-radius: 40px;
+            opacity: 0.8;
+            display: none;
+            z-index: 1;
+            animation: cloudFloat 25s linear infinite;
+        }
+        .cloud::before, .cloud::after {
+            content: '';
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+        }
+        .cloud::before {
+            width: 50px; height: 50px;
+            top: -20px; left: 20px;
+        }
+        .cloud::after {
+            width: 70px; height: 70px;
+            top: -35px; left: 45px;
+        }
+        .cloud2 { left: 200px; top: 100px; animation-duration: 35s; }
+        @keyframes cloudFloat {
+            0% { transform: translateX(-150px); }
+            100% { transform: translateX(100vw); }
+        }
+
+        .rain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            display: none;
+        }
+        .raindrop {
+            position: absolute;
+            width: 2px;
+            height: 12px;
+            background: rgba(173, 216, 230, 0.6);
+            animation: rainFall 0.8s linear infinite;
+        }
+        @keyframes rainFall {
+            0% { transform: translateY(-100vh); opacity: 1; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+
+        .top-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            z-index: 2;
+        }
+
+        .game-title {
+            font-size: 26px;
+            color: #d63384;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .music-box {
+            background: #fff;
+            padding: 10px 15px;
+            border-radius: 16px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            text-align: center;
+            width: 100%;
+            max-width: 340px;
+            z-index: 2;
+        }
+        .music-title {
+            margin-bottom: 6px;
+            font-size: 15px;
+            color: #555;
+        }
+        .music-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 16px;
+            background: #8b5cf6;
+            color: #fff;
+            cursor: pointer;
+            margin: 2px;
+            font-size: 12px;
+        }
+
+        .info-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            z-index: 2;
+        }
+        .info-card {
+            background: #fff;
+            padding: 6px 12px;
+            border-radius: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            font-size: 13px;
+        }
+
+        .pet-wrap {
+            width: 240px;
+            height: 240px;
+            background: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 2;
+        }
+        .pet-empty {
+            text-align: center;
+            color: #777;
+            display: none;
+            font-size: 14px;
+        }
+        .pet-wrap.off .pet-empty { display: block; }
+        .pet-wrap.off .pet { display: none; }
+
+        .pet {
+            width: 150px;
+            height: 150px;
+            position: relative;
+            animation: float 3s ease-in-out infinite;
+        }
+        .pet-body {
+            width: 130px;
+            height: 110px;
+            background: #ffcdd2;
+            border-radius: 50%;
+            position: absolute;
+            top: 18px;
+            left: 8px;
+        }
+        .pet-ear {
+            position: absolute;
+            top: 3px;
+            width: 0;
+            height: 0;
+            border-left: 16px solid transparent;
+            border-right: 16px solid transparent;
+            border-bottom: 28px solid #ffcdd2;
+        }
+        .pet-ear.left { left: 22px; transform: rotate(-20deg); }
+        .pet-ear.right { right: 22px; transform: rotate(20deg); }
+        .pet-eye {
+            width: 16px;
+            height: 16px;
+            background: #222;
+            border-radius: 50%;
+            position: absolute;
+            top: 50px;
+        }
+        .pet-eye.left { left: 36px; }
+        .pet-eye.right { right: 36px; }
+        .pet-blush {
+            width: 20px;
+            height: 10px;
+            background: #ffb6c1;
+            border-radius: 50%;
+            position: absolute;
+            top: 70px;
+            opacity: 0.7;
+        }
+        .pet-blush.left { left: 18px; }
+        .pet-blush.right { right: 18px; }
+        .pet-mouth {
+            width: 22px;
+            height: 10px;
+            border-bottom: 2px solid #222;
+            border-radius: 0 0 18px 18px;
+            position: absolute;
+            top: 72px;
+            left: 64px;
+        }
+
+        @keyframes float {
+            0%,100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        @keyframes feedShake {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        .pet.feed-anim { animation: feedShake 0.5s ease; }
+
+        .heart {
+            position: absolute;
+            font-size: 18px;
+            color: #ff5e99;
+            animation: heartUp 0.8s ease forwards;
+            pointer-events: none;
+        }
+        @keyframes heartUp {
+            0% { opacity:1; transform: translateY(0) scale(0.8); }
+            100% { opacity:0; transform: translateY(-40px) scale(1.2); }
+        }
+
+        .progress-item {
+            width: 280px;
+            margin: 3px 0;
+            z-index: 2;
+        }
+        .bar-label {
+            text-align: center;
+            margin-bottom: 4px;
+            font-size: 14px;
+            color: #555;
+        }
+        .bar-box {
+            width: 100%;
+            height: 20px;
+            background: #eee;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #d63384;
+        }
+        .bar-inner {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+        .b1{background:linear-gradient(90deg,#60a5fa,#3b82f6);}
+        .b2{background:linear-gradient(90deg,#34d399,#10b981);}
+        .b3{background:linear-gradient(90deg,#f472b6,#db2777);}
+        .b4{background:linear-gradient(90deg,#fbbf24,#f59e0b);}
+
+        .page-container {
+            width: 340px;
+            overflow: hidden;
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            position: relative;
+            z-index: 2;
+        }
+        .page-wrap {
+            display: flex;
+            transition: transform 0.4s ease;
+        }
+        .page {
+            min-width: 340px;
+            padding: 15px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .page-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: #d63384;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            z-index: 10;
+        }
+        .prev-btn { left: 5px; }
+        .next-btn { right: 5px; }
+
+        .page-dot {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            margin: 8px 0;
+            z-index: 2;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+        .dot.active { background: #d63384; }
+
+        .btn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 18px;
+            background: #d63384;
+            color: #fff;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .box-title {
+            font-weight: bold;
+            color: #d63384;
+            font-size: 16px;
+        }
+        .item-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+        }
+
+        .modal {
+            position: fixed;
+            top:0;left:0;
+            width:100%;height:100%;
+            background:rgba(0,0,0,0.4);
+            display:none;
+            align-items:center;
+            justify-content:center;
+            z-index:999;
+        }
+        .modal-content {
+            background:#fff;
+            padding:20px;
+            border-radius:16px;
+            text-align:center;
+            width: 260px;
+        }
+    </style>
+</head>
+<body>
+    <div class="sun"></div>
+    <div class="cloud"></div>
+    <div class="cloud cloud2"></div>
+    <div class="rain" id="rain"></div>
+
+    <div class="top-wrap">
+        <div class="game-title">🐱 超萌宠物养成小屋</div>
+        <div class="music-box">
+            <div class="music-title">🎵 背景音乐</div>
+            <button class="music-btn" id="bgmPlay">播放</button>
+            <button class="music-btn" id="bgmPause">暂停</button>
+            <button class="music-btn" id="closeSound">关闭音效</button>
+        </div>
+        <div class="info-row">
+            <div class="info-card">💰 金币：<span id="gold">100</span></div>
+            <div class="info-card">⭐ 等级：<span id="lv">1</span></div>
+            <div class="info-card">😊 <span id="mood">一般</span></div>
+            <div class="info-card">🌤️ 天气：<span id="weather">晴朗</span></div>
+        </div>
+        <div class="pet-wrap" id="petWrap">
+            <div class="pet-empty">宠物离家😢<br>点确定重新领养</div>
+            <div class="pet" id="pet">
+                <div class="pet-ear left"></div>
+                <div class="pet-ear right"></div>
+                <div class="pet-body"></div>
+                <div class="pet-eye left"></div>
+                <div class="pet-eye right"></div>
+                <div class="pet-blush left"></div>
+                <div class="pet-blush right"></div>
+                <div class="pet-mouth"></div>
+            </div>
+        </div>
+        <div class="progress-item">
+            <div class="bar-label">🍚 饥饿度</div>
+            <div class="bar-box"><div class="bar-inner b1" id="hungerBar" style="width:50%"></div></div>
+        </div>
+        <div class="progress-item">
+            <div class="bar-label">🧼 清洁度</div>
+            <div class="bar-box"><div class="bar-inner b2" id="cleanBar" style="width:100%"></div></div>
+        </div>
+        <div class="progress-item">
+            <div class="bar-label">😊 心情值</div>
+            <div class="bar-box"><div class="bar-inner b3" id="happyBar" style="width:50%"></div></div>
+        </div>
+        <div class="progress-item">
+            <div class="bar-label">⚡ 体力值</div>
+            <div class="bar-box"><div class="bar-inner b4" id="powerBar" style="width:80%"></div></div>
+        </div>
+    </div>
+
+    <div class="page-container">
+        <button class="page-btn prev-btn" id="prevPage">←</button>
+        <button class="page-btn next-btn" id="nextPage">→</button>
+        <div class="page-wrap" id="pageWrap">
+            <div class="page">
+                <div class="box-title">🍚 食物喂食</div>
+                <div class="item-row"><span>普通粮 剩余：<span id="feed1Num">2</span></span><button class="btn f1">点击喂食</button></div>
+                <div class="item-row"><span>高级粮 剩余：<span id="feed2Num">1</span></span><button class="btn f2">点击喂食</button></div>
+                <div class="item-row"><span>小零食 剩余：<span id="feed3Num">1</span></span><button class="btn f3">点击喂食</button></div>
+                <div class="item-row"><span>清洁喷雾 剩余：<span id="feed4Num">0</span></span><button class="btn f4">使用</button></div>
+                <div class="item-row"><span>体力药水 剩余：<span id="feed5Num">0</span></span><button class="btn f5">使用</button></div>
+            </div>
+
+            <div class="page">
+                <div class="box-title">🎮 趣味玩法</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+                    <button class="btn" id="touchBtn">❤️ 抚摸</button>
+                    <button class="btn" id="playBtn">🎾 玩耍</button>
+                    <button class="btn" id="cleanBtn">🧼 清洁</button>
+                    <button class="btn" id="restBtn">😴 休息</button>
+                    <button class="btn" id="walkBtn">🚶 散步</button>
+                    <button class="btn" id="workBtn">💼 打工</button>
+                    <button class="btn" id="randEventBtn">🎲 随机事件</button>
+                    <button class="btn" id="gameBtn">✊ 猜拳</button>
+                    <button class="btn" id="lotteryBtn">🎁 抽奖</button>
+                    <button class="btn" id="taskBtn">📋 每日任务</button>
+                    <button class="btn" id="signBtn">📅 每日签到</button>
+                    <button class="btn" id="autoBtn">🤖 自动喂食</button>
+                </div>
+            </div>
+
+            <div class="page">
+                <div class="box-title">🏪 道具商店</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+                    <button class="btn" id="buy1">普通粮30</button>
+                    <button class="btn" id="buy2">高级粮60</button>
+                    <button class="btn" id="buy3">零食15</button>
+                    <button class="btn" id="buy4">清洁喷雾25</button>
+                    <button class="btn" id="buy5">体力药水40</button>
+                </div>
+                <div class="box-title" style="margin-top:15px">🎒 我的背包</div>
+                <div style="margin:4px 0;font-size:14px;">普通粮：<span id="b1">2</span></div>
+                <div style="margin:4px 0;font-size:14px;">高级粮：<span id="b2">1</span></div>
+                <div style="margin:4px 0;font-size:14px;">零食：<span id="b3">1</span></div>
+                <div style="margin:4px 0;font-size:14px;">清洁喷雾：<span id="b4">0</span></div>
+                <div style="margin:4px 0;font-size:14px;">体力药水：<span id="b5">0</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="page-dot"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
+
+    <div class="modal" id="modal"><div class="modal-content"><h3 id="mTitle">提示</h3><p id="mText"></p><button class="btn" id="mOk">确定</button></div></div>
+
+    <!-- ✅ 你的专属音乐 + 强制循环播放 -->
+    <audio id="bgm" loop preload="auto" src="https://videotourl.com/audio/1778776182925-270d8300-4e0f-4dfd-bdca-075ec99ed39f.mp3"></audio>
+
+    <script>
+        let audioCtx;
+        function initAudioCtx(){
+            if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        // 1.普通按键音
+        function playNormalBtn(){
+            initAudioCtx();
+            let o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.type = 'sine';
+            o.frequency.setValueAtTime(550, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(720, audioCtx.currentTime+0.07);
+            g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.09);
+            o.start(); o.stop(audioCtx.currentTime+0.09);
+        }
+
+        // 2.弹窗提示音
+        function playTipSound(){
+            initAudioCtx();
+            let o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(420, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(580, audioCtx.currentTime+0.15);
+            g.gain.setValueAtTime(0.22, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.18);
+            o.start(); o.stop(audioCtx.currentTime+0.18);
+        }
+
+        // 3.抚摸宠物专属音
+        function playTouchPetSound(){
+            initAudioCtx();
+            let o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.type = 'sine';
+            o.frequency.setValueAtTime(380, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(480, audioCtx.currentTime+0.2);
+            g.gain.setValueAtTime(0.18, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.25);
+            o.start(); o.stop(audioCtx.currentTime+0.25);
+        }
+
+        // 4.喂食可爱叮咚音
+        function playFeedSound(){
+            initAudioCtx();
+            let o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+            let g = audioCtx.createGain();
+            o1.connect(g); o2.connect(g); g.connect(audioCtx.destination);
+            o1.type = 'sine'; o2.type = 'sine';
+            o1.frequency.value = 660;
+            o2.frequency.value = 880;
+            g.gain.setValueAtTime(0.18, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.15);
+            o1.start(); o2.start();
+            o1.stop(audioCtx.currentTime+0.15);
+            o2.stop(audioCtx.currentTime+0.15);
+        }
+
+        // 5.签到/打工成功欢快音
+        function playSuccessSound(){
+            initAudioCtx();
+            let o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.type = 'square';
+            o.frequency.setValueAtTime(520, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(750, audioCtx.currentTime+0.12);
+            o.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime+0.22);
+            g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.25);
+            o.start(); o.stop(audioCtx.currentTime+0.25);
+        }
+
+        // 6.抽奖/随机事件高光音
+        function playLuckySound(){
+            initAudioCtx();
+            let o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(400, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime+0.1);
+            o.frequency.exponentialRampToValueAtTime(850, audioCtx.currentTime+0.2);
+            o.frequency.exponentialRampToValueAtTime(1000, audioCtx.currentTime+0.3);
+            g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.35);
+            o.start(); o.stop(audioCtx.currentTime+0.35);
+        }
+
+        document.body.addEventListener('click', initAudioCtx, {once:true});
+
+        let currentPage = 0;
+        const pageTotal = 3;
+        const pageWrap = document.getElementById('pageWrap');
+        const dots = document.querySelectorAll('.dot');
+        function updatePage() {
+            pageWrap.style.transform = `translateX(-${currentPage * 340}px)`;
+            dots.forEach((dot, idx) => dot.classList.toggle('active', idx === currentPage));
+            if(soundOpen) playNormalBtn();
+        }
+        document.getElementById('prevPage').onclick = () => {
+            currentPage = (currentPage - 1 + pageTotal) % pageTotal;
+            updatePage();
+        };
+        document.getElementById('nextPage').onclick = () => {
+            currentPage = (currentPage + 1) % pageTotal;
+            updatePage();
+        };
+        dots.forEach((dot, idx) => {
+            dot.onclick = () => { 
+                currentPage = idx; 
+                updatePage();
+            };
+        });
+
+        const bgm = document.getElementById('bgm');
+        const petWrap = document.getElementById('petWrap');
+        const pet = document.getElementById('pet');
+        const modal = document.getElementById('modal');
+        const mTitle = document.getElementById('mTitle');
+        const mText = document.getElementById('mText');
+        const mOk = document.getElementById('mOk');
+
+        const feed1Num = document.getElementById('feed1Num');
+        const feed2Num = document.getElementById('feed2Num');
+        const feed3Num = document.getElementById('feed3Num');
+        const feed4Num = document.getElementById('feed4Num');
+        const feed5Num = document.getElementById('feed5Num');
+
+        const sun = document.querySelector('.sun');
+        const clouds = document.querySelectorAll('.cloud');
+        const rain = document.getElementById('rain');
+        const body = document.body;
+
+        let soundOpen = true;
+        let data = JSON.parse(localStorage.getItem('petFinal')) || {
+            hunger:50,clean:100,happy:50,power:80,
+            gold:100,lv:1,exp:0,
+            bag:[2,1,1,0,0],
+            lastTime:Date.now(),petOff:false,
+            signDay:"",lotteryDay:"",eventDay:"",
+            feedTask:0,playTask:0,autoFeed:false
+        };
+
+        const hungerPerMs = 100 / (48*60*60*1000);
+        const cleanPerMs = 100 / (72*60*60*1000);
+        let autoTimer = null;
+
+        function save(){localStorage.setItem('petFinal',JSON.stringify(data));}
+
+        function tip(t,txt){
+            mTitle.innerText = t;
+            mText.innerText = txt;
+            modal.style.display = 'flex';
+            if(soundOpen) playTipSound();
+        }
+
+        function addHeart(){
+            let h = document.createElement('div');
+            h.className = 'heart';
+            h.innerText = '❤️';
+            h.style.left = Math.random()*90+60+'px';
+            h.style.top = Math.random()*90+50+'px';
+            petWrap.appendChild(h);
+            setTimeout(()=>h.remove(),800);
+        }
+
+        function feedAnim(){
+            pet.classList.add('feed-anim');
+            setTimeout(()=>pet.classList.remove('feed-anim'),500);
+            addHeart();
+            if(soundOpen) playFeedSound();
+        }
+
+        // 核心逻辑：体力为0可用药水 + 喂食恢复体力
+        function feed(idx){
+            if(soundOpen) playNormalBtn();
+            if(data.petOff) return tip('提示','宠物已离家，先重置');
+            if(data.bag[idx] <= 0){
+                return tip('提示','没有对应道具');
+            }
+            
+            if(idx === 4){
+                feedAnim();
+                data.bag[idx]--;
+                data.power = Math.min(100, data.power + 40);
+                data.happy = Math.min(100, data.happy + 5);
+                data.exp += 15;
+                save(); updateUI();
+                return;
+            }
+            
+            if(idx === 3){
+                feedAnim();
+                data.bag[idx]--;
+                data.clean = 100;
+                data.happy = Math.min(100, data.happy + 5);
+                data.exp += 5;
+                save(); updateUI();
+                return;
+            }
+            
+            feedAnim();
+            data.bag[idx]--;
+            let hungerAdd = [10, 20, 5][idx];
+            let powerAdd = [5, 15, 8][idx];
+            data.hunger = Math.min(100, data.hunger + hungerAdd);
+            data.power = Math.min(100, data.power + powerAdd);
+            data.happy = Math.min(100, data.happy + 3);
+            data.exp += hungerAdd;
+            data.feedTask++;
+            save(); updateUI(); checkTask();
+        }
+
+        function updateWeatherBg(weather){
+            sun.style.display = 'none';
+            clouds.forEach(c=>c.style.display='none');
+            rain.style.display = 'none';
+            body.className = '';
+            if(weather === '晴朗') sun.style.display = 'block';
+            if(weather === '多云' || weather === '微风'){
+                body.classList.add('cloudy');
+                clouds.forEach(c=>c.style.display='block');
+            }
+            if(weather === '小雨'){
+                body.classList.add('rainy');
+                rain.style.display = 'block';
+            }
+        }
+
+        function buy(idx){
+            if(soundOpen) playNormalBtn();
+            let p = [30,60,15,25,40][idx];
+            if(data.gold < p) return tip('提示','金币不足');
+            data.gold -= p;
+            data.bag[idx]++;
+            save(); updateUI(); tip('购买成功','买到道具啦');
+        }
+        function touchPet(){
+            if(soundOpen) playTouchPetSound();
+            if(data.petOff) return;
+            addHeart();
+            data.happy = Math.min(100, data.happy + 8);
+            data.exp +=5;
+            save(); updateUI();
+        }
+        function playPet(){
+            if(soundOpen) playNormalBtn();
+            if(data.petOff||data.power<8) return tip('提示','体力不够');
+            addHeart();
+            data.happy = Math.min(100, data.happy + 15);
+            data.power = Math.max(0, data.power - 8);
+            data.playTask++;
+            data.exp +=10;
+            save(); updateUI(); checkTask();
+        }
+        function cleanPet(){
+            if(soundOpen) playNormalBtn();
+            if(data.petOff||data.bag[3]<=0) return tip('提示','没有喷雾');
+            data.bag[3]--;
+            data.clean = 100;
+            data.happy = Math.min(100, data.happy + 5);
+            save(); updateUI();
+        }
+        function restPet(){
+            if(soundOpen) playNormalBtn();
+            if(data.petOff) return;
+            data.power = Math.min(100, data.power + 25);
+            save(); updateUI(); tip('休息完毕','体力恢复25点');
+        }
+        function walk(){
+            if(soundOpen) playNormalBtn();
+            if(data.petOff||data.power<10) return tip('提示','体力不足，不能出门');
+            data.power -=10;
+            let r = Math.random();
+            if(r<0.4){data.gold +=60;tip('散步收获','捡到60金币');}
+            else if(r<0.7){data.bag[0] +=2;tip('散步收获','捡到普通粮x2');}
+            else{data.happy +=10;tip('散步收获','心情变好');}
+            save(); updateUI();
+        }
+        function work(){
+            if(soundOpen) playNormalBtn();
+            if(data.petOff||data.power<15) return tip('提示','体力不足');
+            data.power -=15;
+            data.gold +=120;
+            if(soundOpen) playSuccessSound();
+            tip('打工结束','赚到120金币');
+            save(); updateUI();
+        }
+        function randEvent(){
+            if(soundOpen) playLuckySound();
+            let today = new Date().toDateString();
+            if(data.eventDay === today) return tip('提示','今天已经触发过了');
+            data.eventDay = today;
+            let r = Math.random();
+            if(r<0.3){data.gold +=100;tip('好运','路人送100金币');}
+            else if(r<0.6){data.happy=100;tip('偶遇小伙伴','心情满格');}
+            else{data.hunger +=20;tip('吃到零食','饱食度+20');}
+            save(); updateUI();
+        }
+        function guessGame(){
+            if(soundOpen) playNormalBtn();
+            if(data.petOff || data.power < 5) return tip('提示','体力不足，无法玩游戏');
+            data.power -= 5;
+            let options = ['石头','剪刀','布'];
+            let petChoice = options[Math.floor(Math.random()*3)];
+            let userChoice = prompt('请输入：石头/剪刀/布');
+            if(!userChoice || !options.includes(userChoice)){
+                tip('无效输入','请输入正确选项');
+                return;
+            }
+            let res;
+            if(userChoice === petChoice){
+                res = '平局！';
+                data.gold +=20;
+            }else if((userChoice==='石头'&&petChoice==='剪刀')||(userChoice==='剪刀'&&petChoice==='布')||(userChoice==='布'&&petChoice==='石头')){
+                res = '你赢了！';
+                data.gold +=50;
+                data.happy +=5;
+            }else{
+                res = '你输了...';
+                data.happy +=2;
+            }
+            tip('猜拳结果',`宠物出了${petChoice}，${res}`);
+            save(); updateUI();
+        }
+        function checkTask(){
+            if(data.feedTask>=3 && data.playTask>=2){
+                data.gold +=100;
+                data.feedTask=0;data.playTask=0;
+                if(soundOpen) playSuccessSound();
+                tip('任务完成','奖励100金币');
+            }
+        }
+        function signIn(){
+            if(soundOpen) playSuccessSound();
+            let d = new Date().toDateString();
+            if(data.signDay===d) return tip('提示','今日已签到');
+            data.signDay=d;
+            data.gold +=80; data.bag[0]+=2; data.bag[4]+=1;
+            save(); updateUI(); tip('签到成功','80金币+粮食+体力药水');
+        }
+        function lottery(){
+            if(soundOpen) playLuckySound();
+            let d = new Date().toDateString();
+            if(data.lotteryDay===d) return tip('提示','今日已抽奖');
+            data.lotteryDay=d;
+            let r=Math.random();
+            if(r<0.3){data.gold+=150;tip('中奖','150金币');}
+            else if(r<0.6){data.bag[0]+=3;tip('中奖','普通粮x3');}
+            else{data.bag[1]+=2;tip('中奖','高级粮x2');}
+            save(); updateUI();
+        }
+        function toggleAuto(){
+            if(soundOpen) playNormalBtn();
+            data.autoFeed = !data.autoFeed;
+            if(data.autoFeed){
+                autoTimer = setInterval(()=>{if(data.bag[0]>0&&!data.petOff) feed(0);},10000);
+                tip('自动喂食','已开启每10秒自动喂一次');
+            }else{
+                clearInterval(autoTimer);
+                tip('自动喂食','已关闭');
+            }
+            save(); updateUI();
+        }
+        function resetPet(){
+            if(soundOpen) playNormalBtn();
+            data.hunger=50;data.clean=100;data.happy=50;data.power=80;
+            data.lv=1;data.exp=0;data.petOff=false;
+            data.lastTime=Date.now();
+            save(); updateUI();
+        }
+
+        function updateUI(){
+            document.getElementById('gold').innerText = data.gold;
+            document.getElementById('lv').innerText = data.lv;
+            document.getElementById('weather').innerText = data.weather;
+            document.getElementById('b1').innerText = data.bag[0];
+            document.getElementById('b2').innerText = data.bag[1];
+            document.getElementById('b3').innerText = data.bag[2];
+            document.getElementById('b4').innerText = data.bag[3];
+            document.getElementById('b5').innerText = data.bag[4];
+
+            feed1Num.innerText = data.bag[0];
+            feed2Num.innerText = data.bag[1];
+            feed3Num.innerText = data.bag[2];
+            feed4Num.innerText = data.bag[3];
+            feed5Num.innerText = data.bag[4];
+
+            if(data.petOff){
+                petWrap.classList.add('off');
+                hungerBar.style.width=cleanBar.style.width=happyBar.style.width=powerBar.style.width='0%';
+                return;
+            }
+            petWrap.classList.remove('off');
+
+            hungerBar.style.width = Math.max(0,Math.round(data.hunger))+'%';
+            cleanBar.style.width = Math.max(0,Math.round(data.clean))+'%';
+            happyBar.style.width = Math.max(0,Math.round(data.happy))+'%';
+            powerBar.style.width = Math.max(0,Math.round(data.power))+'%';
+
+            let moodStr;
+            if(data.happy>=80) moodStr='超开心 🥳';
+            else if(data.happy>=50) moodStr='开心 😆';
+            else if(data.happy>=30) moodStr='一般 😐';
+            else moodStr='低落 😢';
+            document.getElementById('mood').innerText = moodStr;
+
+            updateWeatherBg(data.weather);
+        }
+
+        function loop(){
+            let now = Date.now();
+            let diff = now - data.lastTime;
+            if(!data.petOff){
+                data.hunger -= hungerPerMs * diff;
+                data.clean -= cleanPerMs * diff;
+                data.happy -= 0.00003*diff;
+                data.hunger = Math.max(0,data.hunger);
+                data.clean = Math.max(0,data.clean);
+                data.happy = Math.max(0,data.happy);
+                if(data.hunger<=0){
+                    data.petOff=true;
+                    tip('宠物离开','48小时没照顾，离家出走了');
+                }
+            }
+            data.lastTime = now;
+            save(); updateUI();
+            setTimeout(loop,1000);
+        }
+
+        // 音乐控制
+        document.getElementById('bgmPlay').onclick=()=>{if(soundOpen) playNormalBtn();bgm.play();}
+        document.getElementById('bgmPause').onclick=()=>{if(soundOpen) playNormalBtn();bgm.pause();}
+        document.getElementById('closeSound').onclick=()=>{
+            if(soundOpen) playNormalBtn();
+            soundOpen = !soundOpen;
+            this.innerText = soundOpen ? '关闭音效' : '开启音效';
+        };
+
+        document.getElementById('buy1').onclick=()=>buy(0);
+        document.getElementById('buy2').onclick=()=>buy(1);
+        document.getElementById('buy3').onclick=()=>buy(2);
+        document.getElementById('buy4').onclick=()=>buy(3);
+        document.getElementById('buy5').onclick=()=>buy(4);
+
+        document.querySelector('.f1').onclick=()=>feed(0);
+        document.querySelector('.f2').onclick=()=>feed(1);
+        document.querySelector('.f3').onclick=()=>feed(2);
+        document.querySelector('.f4').onclick=()=>feed(3);
+        document.querySelector('.f5').onclick=()=>feed(4);
+
+        document.getElementById('touchBtn').onclick=touchPet;
+        document.getElementById('playBtn').onclick=playPet;
+        document.getElementById('cleanBtn').onclick=cleanPet;
+        document.getElementById('restBtn').onclick=restPet;
+        document.getElementById('walkBtn').onclick=walk;
+        document.getElementById('workBtn').onclick=work;
+        document.getElementById('randEventBtn').onclick=randEvent;
+        document.getElementById('gameBtn').onclick=guessGame;
+
+        document.getElementById('lotteryBtn').onclick=lottery;
+        document.getElementById('taskBtn').onclick=()=>{if(soundOpen) playNormalBtn();tip('每日任务','喂食3次+陪玩2次领100金币');};
+        document.getElementById('signBtn').onclick=signIn;
+        document.getElementById('autoBtn').onclick=toggleAuto;
+
+        petWrap.onclick = touchPet;
+        mOk.onclick = function(){
+            if(soundOpen) playNormalBtn();
+            modal.style.display='none';
+            if(data.petOff) resetPet();
+        };
+
+        updatePage();
+        updateUI();
+        loop();
+    </script>
+</body>
+</html>
